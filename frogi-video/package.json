@@ -12,15 +12,40 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
+    "@remotion/captions": "^4.0.545",
     "@remotion/cli": "^4.0.545",
+    "@remotion/layout-utils": "^4.0.545",
+    "@remotion/lottie": "^4.0.545",
+    "@remotion/media-utils": "^4.0.545",
+    "@remotion/motion-blur": "^4.0.545",
+    "@remotion/noise": "^4.0.545",
+    "@remotion/paths": "^4.0.545",
+    "@remotion/shapes": "^4.0.545",
+    "@remotion/three": "^4.0.545",
+    "@remotion/transitions": "^4.0.545",
+    "canvas-confetti": "^1.9.4",
+    "gsap": "^3.15.1",
+    "lottie-web": "^5.13.0",
+    "lucide-react": "^1.84.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "remotion": "^4.0.545"
+    "remotion": "^4.0.545",
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/bebas-neue": "^5.3.0",
+    "@fontsource/dm-serif-display": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
+    "@fontsource/sora": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
     "@types/react": "^18.3.31",
+    "@types/three": "^0.187.0",
+    "geist": "^1.9.2",
     "typescript": "^7.0.2"
   }
 }
