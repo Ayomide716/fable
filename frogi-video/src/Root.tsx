@@ -7,6 +7,7 @@ import { Edit2, E2_FPS, E2_SECONDS } from './Edit2';
 import { BannerTutorial, TUT_FPS, TUT_TOTAL } from './Tutorial';
 import { BuildIt, BUILD_FPS, BUILD_PROJECTS } from './BuildIt';
 import { FrogiShort, SHORT_FPS, SHORT_SECONDS } from './Short';
+import { Runaway, RUN_FPS, RUN_SECONDS } from './Runaway';
 import { PRO_TOTAL_FRAMES } from './proScenes';
 import { FPS, HEIGHT, WIDTH, totalFrames } from './scenes';
 
@@ -43,5 +44,6 @@ export const Root: React.FC = () => (
     <Composition id="BuildIt" component={BuildIt} durationInFrames={Math.round(BUILD_PROJECTS['glow-card'].total * BUILD_FPS)} fps={BUILD_FPS} width={WIDTH} height={HEIGHT} defaultProps={{ project: 'glow-card' as const }} />
     <Composition id="BuildNeon" component={BuildIt} durationInFrames={Math.round(BUILD_PROJECTS['neon-text'].total * BUILD_FPS)} fps={BUILD_FPS} width={WIDTH} height={HEIGHT} defaultProps={{ project: 'neon-text' as const }} />
     <Composition id="FrogiShort" component={FrogiShort} durationInFrames={Math.round(SHORT_SECONDS * SHORT_FPS)} fps={SHORT_FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="Runaway" component={Runaway} durationInFrames={Math.round(RUN_SECONDS * RUN_FPS)} fps={RUN_FPS} width={WIDTH} height={HEIGHT} />
   </>
 );
