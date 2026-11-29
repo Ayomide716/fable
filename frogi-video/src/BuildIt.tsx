@@ -14,12 +14,11 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import data from './buildit.json';
+import glowData from './buildit.json';
+import neonData from './build-neon-text.json';
 
 export const BUILD_FPS = 30;
 const HOOK_END = 2.0;
-const END_START = 23.0;
-export const BUILD_SECONDS = 28.5;
 
 const MONO = 'BuildMono';
 const DISPLAY = 'BuildDisplay';
@@ -27,7 +26,10 @@ const TEXT = 'BuildText';
 const CYAN = '#3EC8FF';
 
 type Step = { file: string; caption: string; dur: number; code: string; start: number; end: number };
-const STEPS = data.steps as Step[];
+type Project = { id: string; hook: string; steps: Step[]; endStart: number; total: number };
+export const BUILD_PROJECTS = { 'glow-card': glowData as Project, 'neon-text': neonData as Project };
+export type BuildProjectId = keyof typeof BUILD_PROJECTS;
+const CLICKS: Record<BuildProjectId, string> = { 'glow-card': 'build/clicks.wav', 'neon-text': 'build/clicks-neon-text.wav' };
 
 const useFonts = () => {
   const [h] = useState(() => delayRender('build fonts'));
@@ -119,10 +121,10 @@ const CodeLine: React.FC<{ line: string; shown: number; html: boolean }> = ({ li
 // ── Editor window ──
 const LINE_H = 44;
 const VISIBLE = 14;
-const Editor: React.FC<{ t: number }> = ({ t }) => {
+const Editor: React.FC<{ t: number; steps: Step[] }> = ({ t, steps }) => {
   const f = useCurrentFrame();
-  const html = STEPS[0];
-  const css = STEPS.slice(1);
+  const html = steps[0];
+  const css = steps.slice(1);
   const onHtml = t < css[0].start;
   // Build the visible file contents with typing progress
   const progress = (s: Step) => Math.max(0, Math.min(1, (t - s.start) / s.dur));
@@ -204,17 +206,17 @@ const Editor: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-// ── Live preview of the card ──
-const Card: React.FC<{ stage: number; angle: number; scale: number; pop: number }> = ({ stage, angle, scale, pop }) => {
+type PreviewProps = { stage: number; t: number; steps: Step[]; scale: number; pop: number; final: boolean };
+
+// ── Glowing card preview ──
+const GlowCardPreview: React.FC<PreviewProps> = ({ stage, t, steps, scale, pop, final }) => {
+  // The border only spins once the last step (@property + @keyframes) is finished.
+  const spinStart = steps[steps.length - 1].end;
+  const angle = final || t >= spinStart ? ((((final ? t : t - spinStart) / 3) * 360) % 360) : 0;
   const border = stage >= 3;
   const glow = stage >= 4;
   const ring = (blur: number) => (
-    <div
-      style={{
-        position: 'absolute', inset: -4, zIndex: -1, borderRadius: 20,
-        background: `conic-gradient(from ${angle}deg, #ff0080, #7928ca, #00d4ff, #ff0080)`, filter: blur ? `blur(${blur}px)` : undefined,
-      }}
-    />
+    <div style={{ position: 'absolute', inset: -4, zIndex: -1, borderRadius: 20, background: `conic-gradient(from ${angle}deg, #ff0080, #7928ca, #00d4ff, #ff0080)`, filter: blur ? `blur(${blur}px)` : undefined }} />
   );
   return (
     <div style={{ transform: `scale(${scale * pop})`, isolation: 'isolate' }}>
@@ -233,8 +235,43 @@ const Card: React.FC<{ stage: number; angle: number; scale: number; pop: number 
   );
 };
 
-const stageAt = (t: number) => STEPS.filter((s) => t >= s.end).length; // 0..5
-const lastStageTime = (t: number) => STEPS.filter((s) => t >= s.end).map((s) => s.end).pop() ?? -10;
+// ── Neon sign preview ──
+// Same keyframes as the code: opacity dips at 18–22%, 22–25% and 53–57% of a 3 s loop (linear).
+const FLICKER: [number, number][] = [[0, 1], [18, 1], [20, 0.2], [22, 1], [24, 0.2], [25, 1], [53, 1], [55, 0.2], [57, 1], [100, 1]];
+const flickerOpacity = (secs: number) => {
+  const p = ((secs % 3) / 3) * 100;
+  for (let i = 0; i < FLICKER.length - 1; i++) {
+    const [a, va] = FLICKER[i];
+    const [b, vb] = FLICKER[i + 1];
+    if (p >= a && p <= b) return va + ((vb - va) * (p - a)) / (b - a);
+  }
+  return 1;
+};
+const NeonPreview: React.FC<PreviewProps> = ({ stage, t, steps, scale, pop, final }) => {
+  const flickStart = steps[steps.length - 1].end;
+  const flicker = final || t >= flickStart;
+  const opacity = flicker ? flickerOpacity(final ? t : t - flickStart) : 1;
+  const glow = stage >= 3;
+  if (stage === 0) return <div style={{ fontFamily: TEXT, fontSize: 22, color: '#555', transform: `scale(${scale})` }}>preview</div>;
+  return (
+    <div style={{ transform: `scale(${scale * pop})` }}>
+      <h1
+        style={{
+          margin: 0, whiteSpace: 'nowrap', color: '#fff', opacity,
+          fontFamily: stage >= 2 ? 'sans-serif' : 'Times New Roman, serif', fontSize: stage >= 2 ? 64 : 32,
+          textShadow: glow ? '0 0 5px #fff, 0 0 10px #fff, 0 0 20px #ff00de, 0 0 40px #ff00de, 0 0 80px #ff00de' : 'none',
+        }}
+      >
+        Coding Wizard
+      </h1>
+    </div>
+  );
+};
+
+const PREVIEWS: Record<BuildProjectId, React.FC<PreviewProps>> = { 'glow-card': GlowCardPreview, 'neon-text': NeonPreview };
+
+const stageAt = (steps: Step[], t: number) => steps.filter((s) => t >= s.end).length;
+const lastStageTime = (steps: Step[], t: number) => steps.filter((s) => t >= s.end).map((s) => s.end).pop() ?? -10;
 
 const Background: React.FC = () => (
   <AbsoluteFill
@@ -262,25 +299,26 @@ const Title: React.FC<{ text: string; top: number; size?: number; step?: number 
   );
 };
 
-export const BuildIt: React.FC = () => {
+export const BuildIt: React.FC<{ project: BuildProjectId }> = ({ project }) => {
   useFonts();
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = f / fps;
-  // The border only spins once step 5 (@property + @keyframes) is finished; before that it stays still.
-  const spinStart = STEPS[4].end;
-  const spinning = t < HOOK_END || t >= spinStart;
-  const angle = spinning ? (((t < HOOK_END ? t : t - spinStart) / 3) * 360) % 360 : 0;
-  const total = Math.round(BUILD_SECONDS * fps);
+  const P = BUILD_PROJECTS[project];
+  const STEPS = P.steps;
+  const END_START = P.endStart;
+  const LAST = STEPS[STEPS.length - 1];
+  const Preview = PREVIEWS[project];
+  const total = Math.round(P.total * fps);
 
   const hook = t < HOOK_END;
   const end = t >= END_START;
-  const stage = hook || end ? 5 : stageAt(t);
-  const since = t - lastStageTime(t);
+  const stage = hook || end ? STEPS.length : stageAt(STEPS, t);
+  const since = t - lastStageTime(STEPS, t);
   const pop = !hook && !end && since < 0.5 ? 1 + 0.08 * Math.max(0, 1 - since / 0.35) : 1;
 
   const currentStep = STEPS.findIndex((s) => t >= s.start - 0.3 && t < s.end + 0.55);
-  const stepIdx = currentStep >= 0 ? currentStep : stage >= 5 ? -1 : 0;
+  const stepIdx = currentStep >= 0 ? currentStep : stage >= STEPS.length ? -1 : 0;
 
   // Preview position: big for hook/end, smaller above the editor while coding
   const big = hook || end;
@@ -293,18 +331,18 @@ export const BuildIt: React.FC = () => {
       <Background />
       {/* preview */}
       <div style={{ position: 'absolute', left: 0, right: 0, top: previewTop, height: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', opacity: end ? enter : 1 }}>
-        <Card stage={stage} angle={angle} scale={previewScale} pop={pop} />
+        <Preview stage={stage} t={t} steps={STEPS} scale={previewScale} pop={pop} final={big} />
       </div>
 
       {hook && (
         <Sequence durationInFrames={Math.round(HOOK_END * fps)}>
-          <Title text="Build this glowing card in 30 seconds 👇" top={170} size={66} />
+          <Title text={P.hook} top={170} size={66} />
         </Sequence>
       )}
 
       {!hook && !end && (
         <>
-          <Editor t={t} />
+          <Editor t={t} steps={STEPS} />
           {STEPS.map((s, i) =>
             i === stepIdx ? (
               <Sequence key={i} from={Math.round((s.start - 0.3) * fps)} durationInFrames={Math.round((s.end + 0.55 - s.start + 0.3) * fps)}>
@@ -312,8 +350,8 @@ export const BuildIt: React.FC = () => {
               </Sequence>
             ) : null,
           )}
-          {t >= STEPS[4].end + 0.55 && (
-            <Sequence from={Math.round((STEPS[4].end + 0.55) * fps)}>
+          {t >= LAST.end + 0.55 && (
+            <Sequence from={Math.round((LAST.end + 0.55) * fps)}>
               <Title text="That's it! ✨" top={150} />
             </Sequence>
           )}
@@ -329,7 +367,7 @@ export const BuildIt: React.FC = () => {
         </Sequence>
       )}
 
-      <Audio src={staticFile('build/clicks.wav')} volume={(fr) => interpolate(fr, [total - 20, total], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} />
+      <Audio src={staticFile(CLICKS[project])} volume={(fr) => interpolate(fr, [total - 20, total], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })} />
     </AbsoluteFill>
   );
 };

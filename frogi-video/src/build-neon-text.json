@@ -1,0 +1,41 @@
+{
+ "id": "neon-text",
+ "hook": "Build this neon sign in 20 seconds \ud83d\udc47",
+ "steps": [
+  {
+   "file": "index.html",
+   "caption": "Add the HTML",
+   "dur": 1.4,
+   "code": "<h1 class=\"neon\">Coding Wizard</h1>",
+   "start": 2.0,
+   "end": 3.4
+  },
+  {
+   "file": "style.css",
+   "caption": "Make it big & white",
+   "dur": 2.6,
+   "code": ".neon {\n  font-family: sans-serif;\n  font-size: 64px;\n  color: #fff;\n}",
+   "start": 3.95,
+   "end": 6.55
+  },
+  {
+   "file": "style.css",
+   "caption": "Add the neon glow",
+   "dur": 4.2,
+   "code": ".neon {\n  text-shadow:\n    0 0 5px #fff,\n    0 0 10px #fff,\n    0 0 20px #ff00de,\n    0 0 40px #ff00de,\n    0 0 80px #ff00de;\n}",
+   "start": 7.1,
+   "end": 11.3
+  },
+  {
+   "file": "style.css",
+   "caption": "Make it flicker",
+   "dur": 4.6,
+   "code": ".neon {\n  animation: flicker 3s linear infinite;\n}\n@keyframes flicker {\n  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }\n  20%, 24%, 55% { opacity: 0.2; }\n}",
+   "start": 11.85,
+   "end": 16.45
+  }
+ ],
+ "typingEnd": 17.0,
+ "endStart": 17.7,
+ "total": 23.2
+}

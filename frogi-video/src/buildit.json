@@ -42,5 +42,9 @@
    "end": 21.2
   }
  ],
- "typingEnd": 21.75
+ "typingEnd": 21.75,
+ "id": "glow-card",
+ "hook": "Build this glowing card in 30 seconds \ud83d\udc47",
+ "endStart": 23.0,
+ "total": 28.5
 }
