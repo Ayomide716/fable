@@ -9,6 +9,8 @@ import { BuildIt, BUILD_FPS, BUILD_PROJECTS } from './BuildIt';
 import { FrogiShort, SHORT_FPS, SHORT_SECONDS } from './Short';
 import { Runaway, RUN_FPS, RUN_SECONDS } from './Runaway';
 import { Reveal, REVEAL_FPS, REVEAL_SECONDS } from './Reveal';
+import { Comparison, CMP_FPS, CMP_SECONDS } from './Comparison';
+import { Facts, FACTS_FPS, FACTS_SECONDS } from './Facts';
 import { PRO_TOTAL_FRAMES } from './proScenes';
 import { FPS, HEIGHT, WIDTH, totalFrames } from './scenes';
 
@@ -47,5 +49,7 @@ export const Root: React.FC = () => (
     <Composition id="FrogiShort" component={FrogiShort} durationInFrames={Math.round(SHORT_SECONDS * SHORT_FPS)} fps={SHORT_FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Runaway" component={Runaway} durationInFrames={Math.round(RUN_SECONDS * RUN_FPS)} fps={RUN_FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Reveal" component={Reveal} durationInFrames={Math.round(REVEAL_SECONDS * REVEAL_FPS)} fps={REVEAL_FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="Comparison" component={Comparison} durationInFrames={Math.round(CMP_SECONDS * CMP_FPS)} fps={CMP_FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="Facts" component={Facts} durationInFrames={Math.round(FACTS_SECONDS * FACTS_FPS)} fps={FACTS_FPS} width={WIDTH} height={HEIGHT} />
   </>
 );
