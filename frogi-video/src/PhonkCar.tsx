@@ -8,39 +8,55 @@ export const PH_SECONDS = 17.2;
 const DROP = 6.88; // white flash + bass drop
 const OUTRO = 14.9;
 
-type Fx = 'punch' | 'shake' | 'flash' | 'rgb' | 'freeze' | 'ramp' | 'slow' | 'stutter';
+type Fx = 'punch' | 'shake' | 'flash' | 'rgb' | 'freeze' | 'ramp' | 'slow' | 'stutter' | 'blink';
 type Shot = { at: number; file: string; src: number; focus: number; fx?: Fx[]; rate?: number; before?: boolean };
 
+// One hero car: every shot is the same red sports car (Mixkit shoot 49–75). "rev/" files are reversed segments.
+const FOCUS: Record<string, number> = { '49': 0.6, '50': 0.45, '63': 0.5, '64': 0.55, '65': 0.5, '66': 0.42, '74': 0.3, '75': 0.5 };
+const S = (at: number, file: string, src: number, fx: Fx[] = [], rate?: number, before?: boolean): Shot => ({
+  at, file, src, fx, rate, before, focus: FOCUS[file.replace(/\D/g, '')] ?? 0.5,
+});
 const B = true;
 const SHOTS: Shot[] = [
-  // BEFORE — slow, desaturated, two beats per shot
-  { at: 0.0, file: 'raw/4716.mp4', src: 2.0, focus: 0.45, before: B, fx: ['slow'], rate: 0.6 },
-  { at: 1.32, file: 'raw/65.mp4', src: 1.0, focus: 0.5, before: B, fx: ['slow'], rate: 0.6 },
-  { at: 2.44, file: 'raw/66.mp4', src: 1.0, focus: 0.42, before: B, fx: ['slow'], rate: 0.7 },
-  { at: 3.48, file: 'raw/74.mp4', src: 2.0, focus: 0.32, before: B, fx: ['slow'], rate: 0.6 },
-  { at: 4.69, file: 'raw/64.mp4', src: 1.0, focus: 0.56, before: B, fx: ['slow'], rate: 0.7 },
-  { at: 5.78, file: 'raw/49.mp4', src: 0.2, focus: 0.55, before: B, fx: ['slow'], rate: 0.8 },
-  // build-up stutter into the drop
-  { at: 6.45, file: 'raw/49.mp4', src: 5.4, focus: 0.55, fx: ['stutter', 'rgb'] },
-  // AFTER — on the reference's cut points
-  { at: DROP, file: 'raw/35576.mp4', src: 3.0, focus: 0.55, fx: ['flash', 'shake', 'punch', 'rgb'] },
-  { at: 7.41, file: 'raw/49.mp4', src: 5.8, focus: 0.55, fx: ['punch'] },
-  { at: 7.94, file: 'raw/35577.mp4', src: 6.4, focus: 0.55, fx: ['ramp', 'shake'] },
-  { at: 8.48, file: 'rev/64.mp4', src: 0.0, focus: 0.56, fx: ['punch', 'rgb'], rate: 1.6 },
-  { at: 9.01, file: 'raw/50.mp4', src: 3.0, focus: 0.42, fx: ['shake'] },
-  { at: 9.30, file: 'raw/4067.mp4', src: 1.0, focus: 0.5, fx: ['punch'], rate: 1.5 },
-  { at: 9.64, file: 'raw/35540.mp4', src: 5.0, focus: 0.45, fx: ['ramp', 'shake'] },
-  { at: 10.24, file: 'raw/35231.mp4', src: 4.0, focus: 0.62, fx: ['punch'] },
-  { at: 10.73, file: 'raw/42037.mp4', src: 4.0, focus: 0.55, fx: ['shake'], rate: 1.6 },
-  { at: 11.33, file: 'raw/35576.mp4', src: 9.5, focus: 0.55, fx: ['freeze', 'flash', 'rgb'] },
-  { at: 11.80, file: 'rev/35577.mp4', src: 0.0, focus: 0.55, fx: ['punch', 'shake'], rate: 1.3 },
-  { at: 12.17, file: 'raw/63.mp4', src: 4.0, focus: 0.5, fx: ['punch'] },
-  { at: 12.49, file: 'raw/35230.mp4', src: 4.0, focus: 0.45, fx: ['shake'] },
-  { at: 12.93, file: 'raw/65.mp4', src: 5.5, focus: 0.5, fx: ['punch', 'rgb'] },
-  { at: 13.28, file: 'raw/50990.mp4', src: 6.0, focus: 0.5, fx: ['shake'], rate: 1.5 },
-  { at: 13.60, file: 'rev/35540.mp4', src: 0.0, focus: 0.45, fx: ['punch'], rate: 1.3 },
-  { at: 14.00, file: 'raw/35577.mp4', src: 10.5, focus: 0.55, fx: ['freeze', 'rgb', 'flash'] },
-  { at: 14.37, file: 'raw/66.mp4', src: 11.0, focus: 0.45, fx: ['shake', 'punch'] },
+  // BEFORE — dark, desaturated, slow; two beats per shot
+  S(0.0, 'raw/66.mp4', 1.0, ['slow'], 0.6, B),
+  S(1.32, 'raw/65.mp4', 1.0, ['slow'], 0.6, B),
+  S(2.44, 'raw/74.mp4', 1.5, ['slow'], 0.6, B),
+  S(3.48, 'raw/75.mp4', 2.0, ['slow'], 0.6, B),
+  S(4.69, 'raw/64.mp4', 1.0, ['slow'], 0.7, B),
+  S(5.78, 'raw/63.mp4', 1.0, ['slow'], 0.7, B),
+  // build-up stutter
+  S(6.45, 'raw/49.mp4', 5.4, ['stutter', 'rgb']),
+  // AFTER — a cut on every hit, reverse on almost every other one
+  S(6.88, 'raw/63.mp4', 2.0, ['flash', 'shake', 'punch', 'rgb']),
+  S(7.41, 'rev/49.mp4', 0.0, ['punch']),
+  S(7.59, 'raw/50.mp4', 4.0, ['shake', 'blink']),
+  S(7.94, 'rev/64.mp4', 0.0, ['punch', 'rgb'], 1.6),
+  S(8.20, 'raw/65.mp4', 3.0, ['shake']),
+  S(8.48, 'rev/66.mp4', 0.0, ['ramp']),
+  S(8.66, 'raw/49.mp4', 6.0, ['punch', 'blink']),
+  S(9.01, 'raw/74.mp4', 4.0, ['shake']),
+  S(9.20, 'rev/63.mp4', 0.0, ['punch']),
+  S(9.36, 'raw/75.mp4', 6.0, ['shake']),
+  S(9.64, 'raw/64.mp4', 9.0, ['ramp', 'rgb']),
+  S(9.89, 'rev/50.mp4', 0.0, ['punch', 'blink']),
+  S(10.24, 'raw/63.mp4', 8.0, ['freeze', 'flash']),
+  S(10.40, 'rev/74.mp4', 0.0, ['shake']),
+  S(10.80, 'raw/49.mp4', 7.0, ['punch', 'rgb']),
+  S(11.15, 'rev/65.mp4', 0.0, ['shake']),
+  S(11.33, 'raw/66.mp4', 12.0, ['flash', 'shake', 'punch']),
+  S(11.60, 'rev/64.mp4', 1.0, ['punch', 'blink'], 1.6),
+  S(11.87, 'raw/50.mp4', 6.0, ['ramp']),
+  S(12.20, 'rev/75.mp4', 0.0, ['shake']),
+  S(12.49, 'raw/63.mp4', 10.0, ['punch']),
+  S(12.75, 'rev/49.mp4', 2.0, ['rgb', 'blink']),
+  S(13.12, 'raw/74.mp4', 8.0, ['shake']),
+  S(13.28, 'rev/63.mp4', 2.0, ['punch']),
+  S(13.65, 'raw/64.mp4', 13.0, ['freeze', 'rgb']),
+  S(13.91, 'rev/66.mp4', 1.5, ['shake']),
+  S(14.19, 'raw/49.mp4', 4.6, ['punch', 'blink']),
+  S(14.37, 'rev/50.mp4', 1.5, ['shake', 'rgb']),
+  S(14.72, 'raw/66.mp4', 12.8, ['flash', 'shake']),
 ];
 
 const useFonts = () => {
@@ -79,14 +95,14 @@ const Clip: React.FC<{ shot: Shot; dur: number }> = ({ shot, dur }) => {
   }
 
   let scale = 1.0;
-  if (fx.includes('punch')) scale *= interpolate(f, [0, 6], [1.22, 1.02], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  if (fx.includes('punch')) scale *= interpolate(f, [0, 5], [1.32, 1.03], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   if (fx.includes('freeze')) scale *= interpolate(f, [0, dur], [1.0, 1.35], { easing: Easing.out(Easing.quad) });
   if (fx.includes('slow')) scale *= interpolate(f, [0, dur], [1.04, 1.12]);
   if (fx.includes('ramp')) scale *= interpolate(f, [0, dur * 0.35, dur], [1.0, 1.18, 1.08]);
   let dx = 0, dy = 0, rot = 0;
-  if (fx.includes('shake') && f < 10) {
-    const k = 1 - f / 10;
-    dx = (random(`x${shot.at}${f}`) - 0.5) * 70 * k; dy = (random(`y${shot.at}${f}`) - 0.5) * 70 * k; rot = (random(`r${shot.at}${f}`) - 0.5) * 4 * k;
+  if (fx.includes('shake') && f < 12) {
+    const k = 1 - f / 12;
+    dx = (random(`x${shot.at}${f}`) - 0.5) * 100 * k; dy = (random(`y${shot.at}${f}`) - 0.5) * 100 * k; rot = (random(`r${shot.at}${f}`) - 0.5) * 6 * k;
   }
   const grade = shot.before
     ? 'grayscale(.85) contrast(1.15) brightness(.82)'
@@ -110,6 +126,7 @@ const Clip: React.FC<{ shot: Shot; dur: number }> = ({ shot, dur }) => {
       </AbsoluteFill>
       {/* cold teal-orange tint on the "after" part */}
       {!shot.before && <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(0,60,90,.22), rgba(0,0,0,0) 45%, rgba(255,120,0,.10))', mixBlendMode: 'overlay' }} />}
+      {fx.includes('blink') && f < 2 && <AbsoluteFill style={{ background: 'black' }} />}
       {fx.includes('flash') && <AbsoluteFill style={{ background: 'white', opacity: interpolate(f, [0, 5], [0.95, 0], { extrapolateRight: 'clamp' }) }} />}
     </AbsoluteFill>
   );
