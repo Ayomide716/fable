@@ -11,6 +11,7 @@ import { Runaway, RUN_FPS, RUN_SECONDS } from './Runaway';
 import { Reveal, REVEAL_FPS, REVEAL_SECONDS } from './Reveal';
 import { Comparison, CMP_FPS, CMP_SECONDS } from './Comparison';
 import { Facts, FACTS_FPS, FACTS_SECONDS } from './Facts';
+import { PhonkCar, PH_FPS, PH_SECONDS } from './PhonkCar';
 import { PRO_TOTAL_FRAMES } from './proScenes';
 import { FPS, HEIGHT, WIDTH, totalFrames } from './scenes';
 
@@ -51,5 +52,6 @@ export const Root: React.FC = () => (
     <Composition id="Reveal" component={Reveal} durationInFrames={Math.round(REVEAL_SECONDS * REVEAL_FPS)} fps={REVEAL_FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Comparison" component={Comparison} durationInFrames={Math.round(CMP_SECONDS * CMP_FPS)} fps={CMP_FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Facts" component={Facts} durationInFrames={Math.round(FACTS_SECONDS * FACTS_FPS)} fps={FACTS_FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="PhonkCar" component={PhonkCar} durationInFrames={Math.round(PH_SECONDS * PH_FPS)} fps={PH_FPS} width={WIDTH} height={HEIGHT} />
   </>
 );
