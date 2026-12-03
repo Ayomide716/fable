@@ -12,6 +12,7 @@ import { Reveal, REVEAL_FPS, REVEAL_SECONDS } from './Reveal';
 import { Comparison, CMP_FPS, CMP_SECONDS } from './Comparison';
 import { Facts, FACTS_FPS, FACTS_SECONDS } from './Facts';
 import { PhonkCar, PH_FPS, PH_SECONDS } from './PhonkCar';
+import { AlgoExplainer, ALGO_FPS, ALGO_SECONDS } from './Algo';
 import { PRO_TOTAL_FRAMES } from './proScenes';
 import { FPS, HEIGHT, WIDTH, totalFrames } from './scenes';
 
@@ -53,5 +54,6 @@ export const Root: React.FC = () => (
     <Composition id="Comparison" component={Comparison} durationInFrames={Math.round(CMP_SECONDS * CMP_FPS)} fps={CMP_FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Facts" component={Facts} durationInFrames={Math.round(FACTS_SECONDS * FACTS_FPS)} fps={FACTS_FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="PhonkCar" component={PhonkCar} durationInFrames={Math.round(PH_SECONDS * PH_FPS)} fps={PH_FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="AlgoExplainer" component={AlgoExplainer} durationInFrames={Math.round(ALGO_SECONDS * ALGO_FPS)} fps={ALGO_FPS} width={WIDTH} height={HEIGHT} />
   </>
 );
