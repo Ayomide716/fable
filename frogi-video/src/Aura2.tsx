@@ -6,7 +6,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, Easing, Freeze, OffthreadVideo, continueRender, delayRender, interpolate, random, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import FACES from './aura-faces.json';
 
-export const AURA2_FPS = 30;
+export const AURA2_FPS = 60;
 export const AURA2_SECONDS = 17.2;
 const DROP = 6.5;
 const OUTRO = 14.9;
@@ -44,9 +44,12 @@ const HALF_FLASH: [number, 'L' | 'R'][] = [[11.4, 'R'], [12.13, 'L']];
 
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
 
-const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur }) => {
-  const f = useCurrentFrame();
+const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur: durReal }) => {
+  const fReal = useCurrentFrame();
   const { fps } = useVideoConfig();
+  // effects below are designed in 30 fps frames; convert so they look the same at any fps
+  const f = (fReal * 30) / fps;
+  const dur = (durReal * 30) / fps;
   const fx = s.fx ?? [];
   const [fxp, fyp] = (FACES as Record<string, number[]>)[s.face] ?? [0.5, 0.45];
   const before = s.at < DROP;
@@ -58,11 +61,11 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur }) => {
     <OffthreadVideo src={staticFile(file)} trimBefore={Math.round(from * fps)} playbackRate={rate} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
   );
   if (fx.includes('ramp')) {
-    const split = Math.round(dur * 0.3);
-    video = f < split ? v(1.8, s.src) : <Sequence from={split} layout="none">{v(s.rate, s.src + (split / fps) * 1.8)}</Sequence>;
+    const split = Math.round(durReal * 0.3);
+    video = fReal < split ? v(1.8, s.src) : <Sequence from={split} layout="none">{v(s.rate, s.src + (split / fps) * 1.8)}</Sequence>;
   } else if (fx.includes('freezeEnd')) {
     const hold = Math.round(1.3 * fps);
-    video = f < hold ? v(s.rate, s.src) : <Freeze frame={hold}>{v(s.rate, s.src)}</Freeze>;
+    video = fReal < hold ? v(s.rate, s.src) : <Freeze frame={hold}>{v(s.rate, s.src)}</Freeze>;
   } else {
     video = v(s.rate, s.src);
   }
