@@ -3,7 +3,7 @@
 // face-centred punch-ins, push-ins, shake, white flash cuts, half-screen flashes, B&W build before the drop.
 // No text, no outlines.
 import React from 'react';
-import { AbsoluteFill, Audio, Easing, Freeze, OffthreadVideo, interpolate, random, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Easing, Freeze, OffthreadVideo, continueRender, delayRender, interpolate, random, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import FACES from './aura-faces.json';
 
 export const AURA2_FPS = 30;
@@ -18,11 +18,7 @@ type Shot = { at: number; src: number; rate: number; face: string; rev?: string;
 const SHOTS: Shot[] = [
   // ── before the drop: calm, moody, slow ──
   { at: 0.0, src: 0.0, rate: 1.0, face: '0.3', zoom: 1.12 },
-  { at: 1.5, src: 1.3, rate: 0.9, face: '1.6', zoom: 1.08 },
-  { at: 2.17, src: 13.6, rate: 0.85, face: '13.8', zoom: 1.25 },
-  { at: 2.8, src: 16.0, rate: 0.9, face: '16.3', zoom: 1.1 },
-  { at: 4.2, src: 17.05, rate: 0.9, face: '17.3', zoom: 1.35 },
-  { at: 4.93, src: 19.3, rate: 0.85, face: '19.5', zoom: 1.2 },
+  { at: 2.8, src: 13.6, rate: 0.95, face: '13.8', zoom: 1.15 },
   { at: 5.67, src: 22.9, rate: 0.8, face: '23.1', zoom: 1.55, fx: ['bw'] },
   // ── drop ──
   { at: DROP, src: 2.25, rate: 0.5, face: '2.5', fx: ['shake', 'punch', 'ramp', 'rgb', 'echo'] },
@@ -41,10 +37,9 @@ const SHOTS: Shot[] = [
   // ── outro: last move in slow motion, then hold ──
   { at: OUTRO, src: 43.35, rate: 1.0, face: '43.6', fx: ['punch', 'shake', 'rgb'], zoom: 1.15 },
   { at: 15.63, src: 37.6, rate: 1.0, face: '36.8', fx: ['punch', 'zoomblur', 'echo'], zoom: 1.2 },
-  { at: 16.11, src: 22.9, rate: 1.0, face: '23.1', fx: ['punch', 'shake'], zoom: 1.6 },
 ];
-const FULL_FLASH = [6.43, 7.13, 7.87, 12.83, 13.57, 16.11];
-const END_CUT = 16.6; // hard cut to black on the last hit
+const FULL_FLASH = [6.43, 7.13, 7.87, 12.83, 13.57, 16.0];
+const TITLE = 16.0; // the main beat ends here; the gold title takes the song's tail
 const HALF_FLASH: [number, 'L' | 'R'][] = [[11.4, 'R'], [12.13, 'L']];
 
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
@@ -158,7 +153,7 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur }) => {
   );
 };
 
-const CUTS = [1.5, 2.17, 2.8, 4.2, 4.93, 5.67, 6.5, 7.2, 7.9, 8.6, 9.27, 10.0, 10.73, 11.43, 11.8, 12.17, 12.9, 13.6, 14.3];
+const CUTS = [2.8, 5.67, 6.5, 7.2, 7.9, 8.6, 9.27, 10.0, 10.73, 11.43, 11.8, 12.17, 12.9, 13.6, 14.3];
 const LightLeak: React.FC<{ t: number }> = ({ t }) => {
   let c = -99; let k = 0;
   CUTS.forEach((x, i) => { if (x <= t) { c = x; k = i; } });
@@ -198,6 +193,47 @@ const Grain: React.FC<{ f: number }> = ({ f }) => (
   </svg>
 );
 
+const useAnton = () => {
+  const [h] = React.useState(() => delayRender('anton'));
+  React.useEffect(() => {
+    new FontFace('AuraGold', `url(${staticFile('fonts/Anton.woff2')})`).load()
+      .then((f) => document.fonts.add(f)).catch(() => undefined).finally(() => continueRender(h));
+  }, [h]);
+};
+
+// Bold gold "AURA" that slams in on the last hit: shake, light sweep across the metal, rising gold sparks.
+const GoldTitle: React.FC<{ t: number }> = ({ t }) => {
+  const slam = interpolate(t, [0, 0.18], [1.9, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const settle = 1 + t * 0.03;
+  const shake = t < 0.3 ? (1 - t / 0.3) * 22 : 0;
+  const sx = (random(`tx${Math.round(t * 30)}`) - 0.5) * shake, sy = (random(`ty${Math.round(t * 30)}`) - 0.5) * shake;
+  const sweep = interpolate(t, [0.25, 0.95], [-40, 140], clamp);
+  const glow = 0.6 + 0.4 * Math.sin(t * 6);
+  const letters = 'AURA'.split('');
+  const gold = 'linear-gradient(180deg, #fff6d0 0%, #f7d774 26%, #d39a2c 50%, #7a4c0e 68%, #f4cf68 100%)';
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(ellipse 70% 45% at 50% 50%, #2a1b05 0%, #050402 70%)' }}>
+      {Array.from({ length: 70 }).map((_, i) => {
+        const x = random(`ex${i}`) * 1080;
+        const y = 1950 - ((random(`ey${i}`) * 1900 + t * (180 + random(`es${i}`) * 420)) % 2000);
+        const z = 2 + random(`ez${i}`) * 5;
+        return <div key={i} style={{ position: 'absolute', left: x, top: y, width: z, height: z * 2.2, borderRadius: z, background: '#ffd27a', boxShadow: '0 0 12px 3px rgba(255,180,60,.75)', opacity: 0.35 + 0.65 * random(`eo${i}`) }} />;
+      })}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `translate(${sx}px, ${sy}px) scale(${slam * settle})` }}>
+        <div style={{ position: 'relative', display: 'flex', gap: 10, fontFamily: 'AuraGold', fontSize: 330, letterSpacing: 8,
+          filter: `drop-shadow(0 0 ${30 * glow}px rgba(255,190,60,.7)) drop-shadow(0 8px 3px rgba(0,0,0,.85))` }}>
+          {letters.map((ch, i) => {
+            const d = i * 0.05;
+            const a = interpolate(t, [d, d + 0.12], [0, 1], clamp);
+            return <span key={i} style={{ display: 'inline-block', opacity: a, transform: `translateY(${(1 - a) * 60}px)`, background: gold, WebkitBackgroundClip: 'text', color: 'transparent' }}>{ch}</span>;
+          })}
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', gap: 10, letterSpacing: 8, background: `linear-gradient(105deg, transparent ${sweep - 10}%, rgba(255,255,255,.9) ${sweep}%, transparent ${sweep + 10}%)`, WebkitBackgroundClip: 'text', color: 'transparent', mixBlendMode: 'screen' }}>AURA</div>
+        </div>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
 const Sparks: React.FC<{ t: number }> = ({ t }) => {
   const k = t - OUTRO;
   if (k < 0) return null;
@@ -215,6 +251,7 @@ const Sparks: React.FC<{ t: number }> = ({ t }) => {
 };
 
 export const AuraEdit2: React.FC = () => {
+  useAnton();
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = f / fps;
@@ -222,7 +259,7 @@ export const AuraEdit2: React.FC = () => {
   const total = fr(AURA2_SECONDS);
   const full = Math.max(0, ...FULL_FLASH.map((s) => (t >= s && t < s + 0.1 ? 1 - (t - s) / 0.13 : 0)));
   const half = HALF_FLASH.find(([s]) => t >= s && t < s + 0.1);
-  const fadeOut = t >= END_CUT ? 1 : 0;
+  const fadeOut = interpolate(f, [total - 8, total], [0, 1], clamp);
   return (
     <AbsoluteFill style={{ background: 'black' }}>
       {SHOTS.map((s, i) => {
@@ -241,6 +278,7 @@ export const AuraEdit2: React.FC = () => {
       </svg>
       <LightLeak t={t} />
       <Burst t={t} />
+      {t >= TITLE && <GoldTitle t={t - TITLE} />}
       <Grain f={f} />
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%)' }} />
       {full > 0 && <AbsoluteFill style={{ background: 'white', opacity: full }} />}
