@@ -17,16 +17,10 @@ type Shot = { at: number; src: number; rate: number; face: string; rev?: string;
 
 const SHOTS: Shot[] = [
   // ── before the drop: calm, moody, slow ──
-  // flash-forward: half-beat glimpses of the best moments, in full colour
-  { at: 0.0, src: 3.3, rate: 1.0, face: '3.5', fx: ['vivid', 'rgb', 'shake', 'punch'], zoom: 1.25 },
-  { at: 0.26, src: 8.4, rate: 1.0, face: '8.6', fx: ['vivid', 'rgb', 'punch'], zoom: 1.2 },
-  { at: 0.53, src: 9.45, rate: 1.0, face: '9.6', fx: ['vivid', 'shake', 'punch'], zoom: 1.35 },
-  { at: 0.79, src: 21.5, rate: 1.0, face: '21.7', fx: ['vivid', 'rgb', 'punch'], zoom: 1.2 },
-  { at: 1.05, src: 36.6, rate: 1.0, face: '36.8', fx: ['vivid', 'shake', 'punch'], zoom: 1.3 },
-  // rewind back to the start
-  { at: 1.32, src: 0, rate: 4.0, face: '1.6', rev: 'r0', fx: ['vhs'], zoom: 1.12 },
+  // opening: VHS rewind back to the start (2.82 s of footage scrubbed backwards in 1.88 s)
+  { at: 0.0, src: 0, rate: 1.5, face: '1.6', rev: 'r0', fx: ['vhs'], zoom: 1.15 },
   // calm close-up, then she steps back
-  { at: 1.88, src: 0.3, rate: 1.0, face: '0.3', zoom: 1.12 },
+  { at: 1.88, src: 0.3, rate: 1.0, face: '0.3', zoom: 1.22 },
   { at: 2.95, src: 1.55, rate: 1.0, face: '1.6', fx: ['zoomblur'], zoom: 1.18 },
   // stutter zooms on the beat while the footage keeps flowing
   { at: 4.09, src: 13.6, rate: 0.95, face: '13.8', fx: ['stutterZoom'], steps: [[0, 1.15], [0.6, 1.5], [1.13, 1.95]] },
