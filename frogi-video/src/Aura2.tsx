@@ -11,15 +11,26 @@ export const AURA2_SECONDS = 17.2;
 const DROP = 6.5;
 const OUTRO = 14.9;
 
-type Fx = 'shake' | 'ramp' | 'bw' | 'punch' | 'freezeEnd' | 'rgb' | 'echo' | 'zoomblur' | 'clone' | 'split3';
+type Fx = 'shake' | 'ramp' | 'bw' | 'punch' | 'freezeEnd' | 'rgb' | 'echo' | 'zoomblur' | 'clone' | 'split3' | 'vivid' | 'vhs' | 'stutterZoom';
 // at: output time; src: source second (s90.mp4) or reversed file; face: key into aura-faces.json
-type Shot = { at: number; src: number; rate: number; face: string; rev?: string; fx?: Fx[]; zoom?: number };
+type Shot = { at: number; src: number; rate: number; face: string; rev?: string; fx?: Fx[]; zoom?: number; steps?: [number, number][] };
 
 const SHOTS: Shot[] = [
   // ── before the drop: calm, moody, slow ──
-  { at: 0.0, src: 0.0, rate: 1.0, face: '0.3', zoom: 1.12 },
-  { at: 2.8, src: 13.6, rate: 0.95, face: '13.8', zoom: 1.15 },
-  { at: 5.67, src: 22.9, rate: 0.8, face: '23.1', zoom: 1.55, fx: ['bw'] },
+  // flash-forward: half-beat glimpses of the best moments, in full colour
+  { at: 0.0, src: 3.3, rate: 1.0, face: '3.5', fx: ['vivid', 'rgb', 'shake', 'punch'], zoom: 1.25 },
+  { at: 0.26, src: 8.4, rate: 1.0, face: '8.6', fx: ['vivid', 'rgb', 'punch'], zoom: 1.2 },
+  { at: 0.53, src: 9.45, rate: 1.0, face: '9.6', fx: ['vivid', 'shake', 'punch'], zoom: 1.35 },
+  { at: 0.79, src: 21.5, rate: 1.0, face: '21.7', fx: ['vivid', 'rgb', 'punch'], zoom: 1.2 },
+  { at: 1.05, src: 36.6, rate: 1.0, face: '36.8', fx: ['vivid', 'shake', 'punch'], zoom: 1.3 },
+  // rewind back to the start
+  { at: 1.32, src: 0, rate: 4.0, face: '1.6', rev: 'r0', fx: ['vhs'], zoom: 1.12 },
+  // calm close-up, then she steps back
+  { at: 1.88, src: 0.3, rate: 1.0, face: '0.3', zoom: 1.12 },
+  { at: 2.95, src: 1.55, rate: 1.0, face: '1.6', fx: ['zoomblur'], zoom: 1.18 },
+  // stutter zooms on the beat while the footage keeps flowing
+  { at: 4.09, src: 13.6, rate: 0.95, face: '13.8', fx: ['stutterZoom'], steps: [[0, 1.15], [0.6, 1.5], [1.13, 1.95]] },
+  { at: 5.78, src: 22.9, rate: 0.8, face: '23.1', zoom: 1.55, fx: ['bw'] },
   // ── drop ──
   { at: DROP, src: 2.25, rate: 0.5, face: '2.5', fx: ['shake', 'punch', 'ramp', 'rgb', 'echo'] },
   { at: 7.2, src: 3.3, rate: 0.4, face: '3.5', fx: ['punch', 'zoomblur', 'rgb'], zoom: 1.2 },
@@ -52,7 +63,7 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur: durReal }) => {
   const dur = (durReal * 30) / fps;
   const fx = s.fx ?? [];
   const [fxp, fyp] = (FACES as Record<string, number[]>)[s.face] ?? [0.5, 0.45];
-  const before = s.at < DROP;
+  const before = s.at < DROP && !fx.includes('vivid');
 
   // velocity ramp: 1.8× into the move, then slow motion; otherwise steady slow motion
   let video: React.ReactNode;
@@ -71,7 +82,14 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur: durReal }) => {
   }
 
   // camera: base zoom on the face + slow push-in + punch at the cut
-  const base = s.zoom ?? 1.12;
+  let base = s.zoom ?? 1.12;
+  if (s.steps) {
+    const tl = f / 30; // seconds into the shot
+    let cur = s.steps[0][1], prev = cur, at = 0;
+    for (const [o, z] of s.steps) if (tl >= o) { prev = cur; cur = z; at = o; }
+    const snap = interpolate(tl - at, [0, 0.08], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+    base = prev + (cur - prev) * snap;
+  }
   const push = interpolate(f, [0, dur], [1, before ? 1.06 : 1.1]);
   const punch = fx.includes('punch') ? interpolate(f, [0, 6], [1.18, 1], { ...clamp, easing: Easing.out(Easing.cubic) }) : 1;
   const scale = base * push * punch;
@@ -91,6 +109,7 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur: durReal }) => {
   blur += zb * 14;
   const zScale = 1 + zb * 0.45;
   const rgb = fx.includes('rgb') ? interpolate(f, [0, 7], [26, 0], clamp) : 0;
+  if (fx.includes('vhs')) { sx += (random(`vh${Math.floor(f)}`) - 0.5) * 30; blur += 2; }
   const tf = `translate(${sx}px, ${sy}px) rotate(${rot}deg) scale(${scale * zScale})`;
   const camera = (child: React.ReactNode, extra?: React.CSSProperties) => (
     <AbsoluteFill style={{ transformOrigin: `${fxp * 100}% ${fyp * 100}%`, transform: tf, filter: `${filter} blur(${blur}px)`, ...extra }}>{child}</AbsoluteFill>
@@ -148,6 +167,11 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur: durReal }) => {
         </>
       ) : camera(video)}
       {clone}
+      {fx.includes('vhs') && (
+        <AbsoluteFill style={{ background: 'repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 3px, transparent 3px 7px)', mixBlendMode: 'multiply' }}>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: `${(f * 37) % 100}%`, height: 60, background: 'rgba(255,255,255,.18)', filter: 'blur(6px)' }} />
+        </AbsoluteFill>
+      )}
       {/* bloom: soft glow on the highlights */}
       {!before && camera(video, { filter: `${filter} blur(28px) brightness(1.2)`, opacity: 0.2, mixBlendMode: 'screen' })}
       {/* teal-shadow / warm-highlight look after the drop */}
@@ -156,7 +180,7 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur: durReal }) => {
   );
 };
 
-const CUTS = [2.8, 5.67, 6.5, 7.2, 7.9, 8.6, 9.27, 10.0, 10.73, 11.43, 11.8, 12.17, 12.9, 13.6, 14.3];
+const CUTS = [1.88, 2.95, 5.78, 6.5, 7.2, 7.9, 8.6, 9.27, 10.0, 10.73, 11.43, 11.8, 12.17, 12.9, 13.6, 14.3];
 const LightLeak: React.FC<{ t: number }> = ({ t }) => {
   let c = -99; let k = 0;
   CUTS.forEach((x, i) => { if (x <= t) { c = x; k = i; } });
