@@ -11,7 +11,7 @@ export const AURA2_SECONDS = 17.2;
 const DROP = 6.5;
 const OUTRO = 14.9;
 
-type Fx = 'shake' | 'ramp' | 'bw' | 'punch' | 'freezeEnd';
+type Fx = 'shake' | 'ramp' | 'bw' | 'punch' | 'freezeEnd' | 'rgb' | 'echo' | 'zoomblur' | 'clone' | 'split3';
 // at: output time; src: source second (s90.mp4) or reversed file; face: key into aura-faces.json
 type Shot = { at: number; src: number; rate: number; face: string; rev?: string; fx?: Fx[]; zoom?: number };
 
@@ -25,19 +25,19 @@ const SHOTS: Shot[] = [
   { at: 4.93, src: 19.3, rate: 0.5, face: '19.5', zoom: 1.2 },
   { at: 5.67, src: 22.9, rate: 0.45, face: '23.1', zoom: 1.55, fx: ['bw'] },
   // ── drop ──
-  { at: DROP, src: 2.25, rate: 0.5, face: '2.5', fx: ['shake', 'punch', 'ramp'] },
-  { at: 7.2, src: 3.3, rate: 0.4, face: '3.5', fx: ['punch'], zoom: 1.2 },
-  { at: 7.9, src: 8.35, rate: 0.4, face: '8.6', fx: ['punch', 'shake'] },
-  { at: 8.6, src: 0, rate: 0.6, face: '9.6', rev: 'r9.35', fx: ['punch'], zoom: 1.3 },
+  { at: DROP, src: 2.25, rate: 0.5, face: '2.5', fx: ['shake', 'punch', 'ramp', 'rgb', 'echo'] },
+  { at: 7.2, src: 3.3, rate: 0.4, face: '3.5', fx: ['punch', 'zoomblur', 'rgb'], zoom: 1.2 },
+  { at: 7.9, src: 8.35, rate: 0.4, face: '8.6', fx: ['punch', 'shake', 'clone', 'echo'] },
+  { at: 8.6, src: 0, rate: 0.6, face: '9.6', rev: 'r9.35', fx: ['punch', 'zoomblur'], zoom: 1.3 },
   { at: 9.27, src: 11.2, rate: 0.45, face: '11.4', fx: ['punch'], zoom: 1.4 },
-  { at: 10.0, src: 0, rate: 0.55, face: '21.7', rev: 'r21.45', fx: ['punch', 'shake'] },
-  { at: 10.73, src: 27.1, rate: 0.4, face: '27.3', fx: ['punch'], zoom: 1.15 },
-  { at: 11.43, src: 30.55, rate: 1.0, face: '30.7', fx: ['shake'] },
+  { at: 10.0, src: 0, rate: 0.55, face: '21.7', rev: 'r21.45', fx: ['punch', 'shake', 'rgb', 'echo'] },
+  { at: 10.73, src: 27.1, rate: 0.4, face: '27.3', fx: ['punch', 'zoomblur'], zoom: 1.15 },
+  { at: 11.43, src: 30.55, rate: 1.0, face: '30.7', fx: ['split3', 'rgb'] },
   { at: 11.8, src: 0, rate: 0.9, face: '32.5', rev: 'r32.25', fx: ['punch'], zoom: 1.25 },
-  { at: 12.17, src: 35.55, rate: 0.45, face: '35.8', fx: ['ramp', 'shake'] },
-  { at: 12.9, src: 22.9, rate: 0.45, face: '23.1', fx: ['punch'], zoom: 1.6 }, // callback to the pre-drop close-up, now in colour
-  { at: 13.6, src: 36.6, rate: 0.4, face: '36.8', fx: ['punch', 'shake'] },
-  { at: 14.3, src: 0, rate: 0.6, face: '40', rev: 'r40.0', fx: ['punch'], zoom: 1.2 },
+  { at: 12.17, src: 35.55, rate: 0.45, face: '35.8', fx: ['ramp', 'shake', 'echo'] },
+  { at: 12.9, src: 22.9, rate: 0.45, face: '23.1', fx: ['punch', 'rgb'], zoom: 1.6 }, // callback to the pre-drop close-up, now in colour
+  { at: 13.6, src: 36.6, rate: 0.4, face: '36.8', fx: ['punch', 'shake', 'clone'] },
+  { at: 14.3, src: 0, rate: 0.6, face: '40', rev: 'r40.0', fx: ['punch', 'zoomblur', 'echo'], zoom: 1.2 },
   // ── outro: last move in slow motion, then hold ──
   { at: OUTRO, src: 43.35, rate: 0.35, face: '43.6', fx: ['freezeEnd', 'shake'], zoom: 1.1 },
 ];
@@ -84,18 +84,107 @@ const ShotView: React.FC<{ s: Shot; dur: number }> = ({ s, dur }) => {
   const filter = before
     ? `grayscale(${bw}) contrast(1.12) brightness(.85) saturate(.85)`
     : 'contrast(1.22) saturate(1.18) brightness(.98)';
-  const blur = fx.includes('ramp') ? interpolate(f, [0, dur * 0.3, dur * 0.38], [0, 5, 0], clamp) : 0;
+  let blur = fx.includes('ramp') ? interpolate(f, [0, dur * 0.3, dur * 0.38], [0, 5, 0], clamp) : 0;
+  // zoom-blur transition in: rush in from a big blurred zoom
+  const zb = fx.includes('zoomblur') ? interpolate(f, [0, 5], [1, 0], { ...clamp, easing: Easing.out(Easing.cubic) }) : 0;
+  blur += zb * 14;
+  const zScale = 1 + zb * 0.45;
+  const rgb = fx.includes('rgb') ? interpolate(f, [0, 7], [26, 0], clamp) : 0;
+  const tf = `translate(${sx}px, ${sy}px) rotate(${rot}deg) scale(${scale * zScale})`;
+  const camera = (child: React.ReactNode, extra?: React.CSSProperties) => (
+    <AbsoluteFill style={{ transformOrigin: `${fxp * 100}% ${fyp * 100}%`, transform: tf, filter: `${filter} blur(${blur}px)`, ...extra }}>{child}</AbsoluteFill>
+  );
+  // echo trail: two earlier copies of the same moment, ghosted behind
+  const echo = fx.includes('echo') && !s.rev
+    ? [0.12, 0.24].map((lag, k) => (
+        <React.Fragment key={k}>{camera(
+          <OffthreadVideo src={staticFile(file)} trimBefore={Math.max(0, Math.round((s.src - lag) * fps))} playbackRate={s.rate} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />,
+          { opacity: 0.32 - k * 0.12, mixBlendMode: 'screen' },
+        )}</React.Fragment>
+      ))
+    : null;
+  // clone: faded cutouts of her either side, on the beat
+  const cloneA = fx.includes('clone') ? interpolate(f, [0, 3, dur - 4, dur], [0, 0.55, 0.45, 0], clamp) : 0;
+  const clone = cloneA > 0
+    ? [-1, 1].map((side) => (
+        <AbsoluteFill key={side} style={{ opacity: cloneA, transform: `translateX(${side * (230 + f * 4)}px) scale(${scale * 0.92})`, transformOrigin: `${fxp * 100}% ${fyp * 100}%`, filter: 'brightness(1.3) saturate(.4) hue-rotate(200deg) blur(1px)', mixBlendMode: 'screen' }}>
+          <OffthreadVideo src={staticFile('aura/person.webm')} transparent trimBefore={Math.round(s.src * fps)} playbackRate={s.rate} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        </AbsoluteFill>
+      ))
+    : null;
+  if (fx.includes('split3')) {
+    // triple split-screen stutter: same moment in three stacked panels, offset in time
+    return (
+      <AbsoluteFill style={{ background: 'black', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {[0, 0.08, 0.16].map((lag, k) => (
+          <div key={k} style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', left: 0, width: 1080, height: 1920, top: -1920 * fyp + 320, transform: `scale(${1.25 + k * 0.05})`, transformOrigin: `${fxp * 100}% ${fyp * 100}%`, filter: `${filter}${k === 1 ? ' hue-rotate(25deg)' : ''}` }}>
+              <OffthreadVideo src={staticFile(file)} trimBefore={Math.round((s.src + lag) * fps)} playbackRate={s.rate} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            </div>
+          </div>
+        ))}
+      </AbsoluteFill>
+    );
+  }
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden', background: 'black' }}>
-      <AbsoluteFill style={{ transformOrigin: `${fxp * 100}% ${fyp * 100}%`, transform: `translate(${sx}px, ${sy}px) rotate(${rot}deg) scale(${scale})`, filter: `${filter} blur(${blur}px)` }}>
-        {video}
-      </AbsoluteFill>
+      {echo}
+      {rgb > 0.5 ? (
+        <>
+          {camera(video, { filter: `${filter} blur(${blur}px) url(#a2-r)`, transform: `${tf} translateX(${rgb}px)`, mixBlendMode: 'screen' })}
+          {camera(video, { filter: `${filter} blur(${blur}px) url(#a2-g)`, mixBlendMode: 'screen' })}
+          {camera(video, { filter: `${filter} blur(${blur}px) url(#a2-b)`, transform: `${tf} translateX(${-rgb}px)`, mixBlendMode: 'screen' })}
+        </>
+      ) : camera(video)}
+      {clone}
+      {/* bloom: soft glow on the highlights */}
+      {!before && camera(video, { filter: `${filter} blur(28px) brightness(1.2)`, opacity: 0.2, mixBlendMode: 'screen' })}
       {/* teal-shadow / warm-highlight look after the drop */}
       {!before && <AbsoluteFill style={{ background: 'linear-gradient(180deg, rgba(0,70,90,.22), rgba(0,0,0,0) 50%, rgba(255,140,40,.12))', mixBlendMode: 'overlay' }} />}
     </AbsoluteFill>
   );
 };
+
+const CUTS = [1.5, 2.17, 2.8, 4.2, 4.93, 5.67, 6.5, 7.2, 7.9, 8.6, 9.27, 10.0, 10.73, 11.43, 11.8, 12.17, 12.9, 13.6, 14.3];
+const LightLeak: React.FC<{ t: number }> = ({ t }) => {
+  let c = -99; let k = 0;
+  CUTS.forEach((x, i) => { if (x <= t) { c = x; k = i; } });
+  const p = (t - c) / 0.45;
+  if (p < 0 || p > 1) return null;
+  const a = Math.sin(p * Math.PI) * (t < DROP ? 0.35 : 0.6);
+  const fromLeft = k % 2 === 0;
+  const x = fromLeft ? -20 + p * 70 : 120 - p * 70;
+  const col = k % 3 === 0 ? '255,120,40' : k % 3 === 1 ? '255,60,140' : '255,190,90';
+  return (
+    <AbsoluteFill style={{ mixBlendMode: 'screen', opacity: a, background: `radial-gradient(ellipse 55% 75% at ${x}% ${30 + (k % 4) * 12}%, rgba(${col},.95), rgba(${col},.25) 40%, transparent 70%)` }} />
+  );
+};
+
+const Burst: React.FC<{ t: number }> = ({ t }) => {
+  const s = FULL_FLASH.filter((x) => x <= t).pop();
+  if (s === undefined) return null;
+  const k = t - s;
+  if (k > 0.7) return null;
+  return (
+    <AbsoluteFill style={{ mixBlendMode: 'screen' }}>
+      {Array.from({ length: 40 }).map((_, i) => {
+        const ang = random(`ba${s}${i}`) * Math.PI * 2;
+        const sp = 500 + random(`bs${s}${i}`) * 1400;
+        const x = 540 + Math.cos(ang) * sp * k, y = 820 + Math.sin(ang) * sp * k;
+        const sz = 3 + random(`bz${s}${i}`) * 6;
+        return <div key={i} style={{ position: 'absolute', left: x, top: y, width: sz, height: sz, borderRadius: sz, background: '#fff', boxShadow: '0 0 14px 4px rgba(255,220,160,.9)', opacity: 1 - k / 0.7 }} />;
+      })}
+    </AbsoluteFill>
+  );
+};
+
+const Grain: React.FC<{ f: number }> = ({ f }) => (
+  <svg width="1080" height="1920" style={{ position: 'absolute', inset: 0, opacity: 0.08, mixBlendMode: 'overlay', pointerEvents: 'none' }}>
+    <filter id="a2grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed={f % 10} /></filter>
+    <rect width="100%" height="100%" filter="url(#a2grain)" />
+  </svg>
+);
 
 const Sparks: React.FC<{ t: number }> = ({ t }) => {
   const k = t - OUTRO;
@@ -133,7 +222,15 @@ export const AuraEdit2: React.FC = () => {
           </Sequence>
         );
       })}
+      <svg width="0" height="0" style={{ position: 'absolute' }}>
+        <filter id="a2-r"><feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" /></filter>
+        <filter id="a2-g"><feColorMatrix type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" /></filter>
+        <filter id="a2-b"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" /></filter>
+      </svg>
+      <LightLeak t={t} />
+      <Burst t={t} />
       <Sparks t={t} />
+      <Grain f={f} />
       <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%)' }} />
       {full > 0 && <AbsoluteFill style={{ background: 'white', opacity: full }} />}
       {half && <div style={{ position: 'absolute', top: 0, bottom: 0, width: 540, left: half[1] === 'L' ? 0 : 540, background: 'white' }} />}
